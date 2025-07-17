@@ -8,16 +8,7 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
      */
     (search, file, https, log, SS_MODULE, runtime, xml) => {
 
-        // Definisco i parametri come variabili globali:
-        const scriptObj = runtime.getCurrentScript();
-        const ss_spese_TS = scriptObj.getParameter({ name: 'custscript_ss_TS' });
-        log.debug('Script parameter recType: ' + ss_spese_TS);
-        const tagRadice = scriptObj.getParameter({ name: 'custscript_tag_radice_mapping' });
-        log.debug('Script parameter tagRadice: ' + tagRadice);
-        const headerXml = scriptObj.getParameter({ name: 'custscript_header_xml' });
-        log.debug('Script parameter headerXml: ' + headerXml);
-        const endXml = scriptObj.getParameter({ name: 'custscript_end_xml' });
-        log.debug('Script parameter endXml: ' + endXml);
+        
         function escapeXml(unsafe) {
             return unsafe
                 .replace(/&/g, "&amp;")
@@ -72,6 +63,9 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
          * @since 2015.2
          */
         const getInputData = (inputContext) => {
+            const scriptObj = runtime.getCurrentScript();
+            const ss_spese_TS = scriptObj.getParameter({ name: 'custscript_ss_TS' });
+            log.debug('Script parameter recType: ' + ss_spese_TS);
             return SS_MODULE.ssResults(ss_spese_TS, []);
         };
 
@@ -153,7 +147,16 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
          * @since 2015.2
          */
         const reduce = (reduceContext) => {
-            const scriptObj = runtime.getCurrentScript();
+
+        const scriptObj = runtime.getCurrentScript();
+        const ss_spese_TS = scriptObj.getParameter({ name: 'custscript_ss_TS' });
+        log.debug('Script parameter recType: ' + ss_spese_TS);
+        const tagRadice = scriptObj.getParameter({ name: 'custscript_tag_radice_mapping' });
+        log.debug('Script parameter tagRadice: ' + tagRadice);
+        const headerXml = scriptObj.getParameter({ name: 'custscript_header_xml' });
+        log.debug('Script parameter headerXml: ' + headerXml);
+        const endXml = scriptObj.getParameter({ name: 'custscript_end_xml' });
+        log.debug('Script parameter endXml: ' + endXml);
             const param_rt = scriptObj.getParameter({ name: 'custscript_record_type_ss_to_xml' }).replace(' ', '');
             log.debug('param_rt', param_rt);
 
