@@ -2,11 +2,12 @@
  * @NApiVersion 2.1
  * @NScriptType MapReduceScript
  */
-define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES/SAVED_SEARCH/SS_MODULE_V5', 'N/runtime', 'N/xml'],
+define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', 'N/runtime', 'N/encode','./../../BUNDLES/SAVED_SEARCH/SS_MODULE_V5', 'N/xml'],
     /**
      * @param {log} log
+     * @param {runtime} runtime
      */
-    (search, file, https, log, SS_MODULE, runtime, xml) => {
+    (search, compress, file, https, log, runtime, encode, SS_MODULE, xml) => {
 
         
         function escapeXml(unsafe) {
@@ -49,7 +50,7 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
             }
             return folderId;
         }
-
+        
         /**
          * Defines the function that is executed at the beginning of the map/reduce process and generates the input data.
          * @param {Object} inputContext
@@ -62,10 +63,14 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
          * @returns {Array|Object|Search|ObjectRef|File|Query} The input data to use in the map/reduce process
          * @since 2015.2
          */
+
         const getInputData = (inputContext) => {
-            const scriptObj = runtime.getCurrentScript();
-            const ss_spese_TS = scriptObj.getParameter({ name: 'custscript_ss_TS' });
-            log.debug('Script parameter recType: ' + ss_spese_TS);
+            log.debug('runtime: ' + runtime);
+            var ss_spese_TS;
+            ss_spese_TS = runtime.getCurrentScript().getParameter({
+                    name: 'custscriptcustscript_ss_ts'
+                });
+            log.debug('Script parameter ss: ' + ss_spese_TS);
             return SS_MODULE.ssResults(ss_spese_TS, []);
         };
 
@@ -99,27 +104,30 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
                 // Regex per trovare i caratteri non validi nei nomi dei tag XML: FONDAMENTALE PER OTTENERE UN XML VALIDO
                 const invalidCharsRegex = /[^a-zA-Z0-9:_-]/g;
                 var doc = '';
-                //var doc = '<' + tagRadice + '>';
-                //for (var i = 0; i < res.length; i++) {
-                    log.debug('res', res);
-                    log.debug('res.label', res.label.replaceAll(invalidCharsRegex, ''));
-                    log.debug('res.value', res.value);
+                var ids = '';
+                //var doc = '<' + tagRadiceLinee + '>';
+                for (var i = 0; i < res.length; i++) {
+                    //log.debug('res', res[i]);
+                   //var impOrdinato = res.find(oI => oI['label'] === 'pIva').value;
+                    
+                    //log.debug('res.value', res[i].value);
                     //log.debug('res.value[0]', res[i].value[0]);
-                    if(res.label==='Internal ID'){
-                       var ids = res.value;
+                    if(res[i].label === 'Internal ID'){
+                        log.debug('id value', res[i].value[0].value);
+                       ids += res[i].value[0].value;
                     }else{
-                        let elem = '<' + res.label.replaceAll(invalidCharsRegex, '') + '>' +
-                            (typeof(res.value) == 'object' ? checkListFields(res) : (res.value != '' ? escapeXml(res.value) : "")) +
-                            '</' + res.label.replaceAll(invalidCharsRegex, '') + '>'
+                        let elem = '<' + res[i].label.replaceAll(invalidCharsRegex, '') + '>' +
+                            (typeof(res[i].value) == 'object' ? checkListFields(res[i]) : (res[i].value != '' ? escapeXml(res[i].value) : "")) +
+                            '</' + res[i].label.replaceAll(invalidCharsRegex, '') + '>'
                         doc += elem;
-                        log.debug('elem', elem);
+                        //log.debug('elem', elem);
                     }
-                //}
-                //doc += '</' + tagRadice + '>';
+                }
+                //doc += '</' + tagRadiceLinee + '>';
                 log.debug('doc', doc);
                 mapContext.write({
                     key: 0,
-                    value: {doc: doc, 
+                    value: {doc: doc.replaceAll('"',''), 
                             id: ids}
                 });
             } catch (e) {
@@ -146,38 +154,192 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
          *     for processing
          * @since 2015.2
          */
+
         const reduce = (reduceContext) => {
+         try {
+            const invalidCharsRegex = /[^a-zA-Z0-9:_-]/g;
+             log.debug('reduceContext.keys:'+reduceContext.key+'<br>reduceContext.values', reduceContext.values);
+            var ss_spese_TS_header;
+            ss_spese_TS_header = runtime.getCurrentScript().getParameter({
+                    name: 'custscript_ss_header_ts'
+                });
+            log.debug('Script parameter ss: ' + ss_spese_TS_header);
+            const tagRadiceTestata = runtime.getCurrentScript().getParameter({ name: 'custscript_tag_radice_testata_file' });
+            var res = SS_MODULE.ssResults(ss_spese_TS_header, []);
+            log.debug('res header ', res[0]);
+            var header = '';
+            var header_rec = res[0];
+            for (var i = 0; i < header_rec.length; i++) {
+                log.debug('res', header_rec[i]);
+                if(header_rec[i].label !== 'nomeFileAllegato' && 
+                   header_rec[i].label !== 'pincodeInvianteCifrato' && 
+                   header_rec[i].label !== 'documento' && 
+                   header_rec[i].label !== 'cfProprietarioCifrato'
+                ){
+                header += '<' + header_rec[i].label.replaceAll(invalidCharsRegex, '') + '>' +
+                            (typeof(header_rec[i].value) == 'object' ? checkListFields(header_rec[i]) : (header_rec[i].value != '' ? escapeXml(header_rec[i].value) : "")) +
+                            '</' + header_rec[i].label.replaceAll(invalidCharsRegex, '') + '>'      
+                }
+            }
+            
+            header = '<precompilata xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="730_precompilata.xsd">'+'<' 
+                      + tagRadiceTestata + '>'+header+'</' + tagRadiceTestata + '>';
 
-        const scriptObj = runtime.getCurrentScript();
-        const ss_spese_TS = scriptObj.getParameter({ name: 'custscript_ss_TS' });
-        log.debug('Script parameter recType: ' + ss_spese_TS);
-        const tagRadice = scriptObj.getParameter({ name: 'custscript_tag_radice_mapping' });
-        log.debug('Script parameter tagRadice: ' + tagRadice);
-        const headerXml = scriptObj.getParameter({ name: 'custscript_header_xml' });
-        log.debug('Script parameter headerXml: ' + headerXml);
-        const endXml = scriptObj.getParameter({ name: 'custscript_end_xml' });
-        log.debug('Script parameter endXml: ' + endXml);
-            const param_rt = scriptObj.getParameter({ name: 'custscript_record_type_ss_to_xml' }).replace(' ', '');
-            log.debug('param_rt', param_rt);
+             log.debug('header', header);
+            const tagRadiceLinee = runtime.getCurrentScript().getParameter({ name: 'custscript_tag_radice_linee_file' });
+            log.debug('Script parameter tagRadiceLinee: ' + tagRadiceLinee);
+            const headerXml = runtime.getCurrentScript().getParameter({ name: 'custscriptcustscript_header_xml' });
+            log.debug('Script parameter headerXml: ' + headerXml);
+            const endXml = runtime.getCurrentScript().getParameter({ name: 'custscriptcustscript_end_xml' });
+            log.debug('Script parameter endXml: ' + endXml);
+            //const param_rt = runtime.getParameter({ name: 'custscript_record_type_ss_to_xml' });
+            //log.debug('param_rt', param_rt);
+            var ids = '';
+            var xmlBody = '';
+            for (var i = 0; i < 3; i++) { //  reduceContext.values.length; i++) {    
+                //var values = reduceContext.values.map(JSON.parse);
+                var value = reduceContext.values[i];
+                log.debug('value', value);
+                xmlBody += ((value.replaceAll('"','').split(':')[1]).split(',')[0]);
+                ids += value.split(':')[2].replaceAll('"','').replaceAll('}','')+';';
+            }
 
-            try {
-                log.debug('reduceContext.keys:'+reduceContext.key+'<br>reduceContext.values', reducesummaryContext.values);
-                var values = reduceContext.values.map(JSON.parse);
-
-                var xmlBody = reduceContext.values.doc.join('');
-                var ids = reduceContext.values.id.join(';');
-                xmlBody = '<' + tagRadice + '>'+xmlBody+'</' + tagRadice + '>';
+                log.debug('ids', ids);
+                //var xmlBody = reduceContext.values.doc.join('');
+                //var ids = reduceContext.values.id.join(';');
+                var xmlDocStr  = header+'<' + tagRadiceLinee + '>'+xmlBody+'</' + tagRadiceLinee + '>'+'</precompilata>';
                 log.debug('xmlBody', xmlBody);
                 // var xmlDocStr = '<?xml version="1.0" encoding="UTF-8"?><' + param_rt + '>' + xmlBody + '</' + param_rt + '>';
-                var xmlDocStr = headerXml + xmlBody + endXml;
-                reduceContext.write({
-                    key: 'xmlData',
-                    value: {xmlDocStr: xmlDocStr,
-                            ids: ids}
+                //var xmlDocStr = headerXml + xmlBody + endXml;
+                //log.debug('xmlDocStr', xmlDocStr);
+             /* 
+                var xmlDocument = xml.Parser.fromString({
+                text: xmlBody
                 });
-            } catch (e) {
-                log.error('Errore reduce:', e)
+*/
+            //log.debug('xmlDocument', xmlDocument);
+            // Create a file XML and save it in a specific folder of file cabinet
+            var folderId = 1693; //findFolder('XML', 'Attachments to Send/Spese Sanitarie');
+            var fileObj = file.create({
+                name: Date.now() + '_xmlData.xml',
+                fileType: file.Type.XMLDOC,
+                contents: xmlDocStr, //xmlDocument,
+                folder: folderId //48004 // Folder ID
+            });
+             // create an archive as a temporary file object
+            var archiver = compress.createArchiver();
+            /*
+            archiver.add({
+                file: xmlDocument
+            });
+            */
+           var fileName = Date.now() + '_xmlData.zip';
+            archiver.add({
+                file: fileObj
+            });
+            var zipFile = archiver.archive({
+                name: fileName
+            });
+
+            // save the archive to file cabinet
+            zipFile.folder = folderId; //48004;
+            zipFile.save();
+            
+            var folderIdIds = 1694; //findFolder('IDS', 'Attachments to Send/Spese Sanitarie');
+            var fileObjIds = file.create({
+                name: Date.now() + '_ids.txt',
+                fileType: file.Type.PLAINTEXT,
+                contents: ids,
+                folder: folderIdIds //48004 // Folder ID
+            });
+            var fileIdIds = fileObjIds.save();
+            log.debug('File ID', fileIdIds);
+            var testataXml = '';
+            var testata = res[0];
+            for (var i = 0; i < testata.length; i++) {
+                if(
+                   header_rec[i].label !== 'documento' &&
+                   header_rec[i].label !== 'cfProprietarioCifrato'
+                ){
+                    if(
+                     header_rec[i].label === 'codiceRegione'
+                    ){
+                      testataXml += '<datiProprietario>';
+                    }
+                    if(
+                     header_rec[i].label === 'nomeFileAllegato'
+                    ){
+                      testataXml += '<' + testata[i].label.replaceAll(invalidCharsRegex, '') + '>' +
+                                fileName +
+                                '</' + testata[i].label.replaceAll(invalidCharsRegex, '') + '>';
+                    }else{
+
+                       testataXml += '<' + testata[i].label.replaceAll(invalidCharsRegex, '') + '>' +
+                                (typeof(testata[i].value) == 'object' ? checkListFields(testata[i]) : (testata[i].value != '' ? escapeXml(testata[i].value) : "")) +
+                                '</' + testata[i].label.replaceAll(invalidCharsRegex, '') + '>'      
+                    }
+                }
             }
+            testataXml +='</datiProprietario>';
+            finalXmlString = headerXml +testataXml+'<documento>'+zipFile.getContents()+'</documento>'+ endXml;
+            log.debug('Final file', finalXmlString);
+
+            const sendXmlToThirdParty = async () => {
+                try {
+                    var headers = {
+                            'Content-Type': 'multipart/related',
+                            'Accept-Encoding': 'gzip,deflate',
+                            'Authorization': 'IkFTQzdZNzJTOlNhbHZlMTIzIiANCg=='
+                            };
+
+                    const response = await https.request({
+                        method: https.Method.POST,
+                        url: 'https://invioSS730pTest.sanita.finanze.it/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort',
+                        body: finalXmlString,
+                        headers: headers
+                    });
+
+                    log.audit('HTTP POST Response', response.body);
+                    return response;
+                } catch (e) {
+                    log.error('HTTP POST Failed', e);
+                }
+            };
+
+            var responseWS = sendXmlToThirdParty();
+            
+            const massUpdateScriptId = 'customscriptxxns_mr_upload_massive_data';
+            var muTask = task.create({
+                taskType: task.TaskType.MAP_REDUCE,
+                scriptId: massUpdateScriptId,
+                deploymentId: 'customdeployxxns_mr_upload_massive_data',
+            });
+
+            log.debug('muTask', muTask);
+
+            muTask.params = { custscript_xxns_response: responseWS,
+                              custscript_file_ids: fileIdIds
+            };
+            log.debug('muTask.params', muTask.params);
+
+            // Submit the map/reduce task
+            try {
+                var muTaskId = muTask.submit();
+                log.debug({
+                    title: 'muTaskId: ',
+                    details: muTaskId,
+                });
+            } catch (error) {
+                log.error({
+                    title: 'muTaskId: ',
+                    details: error,
+                });
+            }
+
+
+          } catch (e) {
+                log.error('Errore reduce:', e)
+          }
         };
 
         /**
@@ -197,86 +359,23 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', './../../BUNDLES
          * @param {Object} summaryContext.inputSummary - Statistics about the input stage
          * @param {Object} summaryContext.mapSummary - Statistics about the map stage
          * @param {Object} summaryContext.reduceSummary - Statistics about the reduce stage
-         * @since 2015.2
+         *     for processing 
+        * @since 2015.2
          */
         const summarize = (summaryContext) => {
-            let finalXmlString = '';
-            /*
-            summary.output.iterator().each((key, value) => {
-                finalXmlString = value;
-                return true;
-            });*/
-            var ids = summaryContext.values.ids;
-            finalXmlString = summaryContext.values.xmlDocStr;
-            log.debug('Final XML', finalXmlString);
+            log.debug('summarize ', summaryContext.output);
+            
+          
             // Code Example 1
             //Add additional code
             //...
-            var xmlDocument = xml.Parser.fromString({
-                text: finalXmlString
-            });
-            log.debug('xmlDocument', xmlDocument);
-            // Create a file XML and save it in a specific folder of file cabinet
-            var folderId = findFolder('todo', 'todo');
-            var fileObj = file.create({
-                name: Date.now() + '_xmlData.xml',
-                fileType: file.Type.XMLDOC,
-                contents: finalXmlString,
-                folder: folderId //48004 // Folder ID
-            });
-             // create an archive as a temporary file object
-            var archiver = compress.createArchiver();
-            /*
-            archiver.add({
-                file: xmlDocument
-            });
-            */
-            archiver.add({
-                file: fileObj,
-                directory: 'xml/'
-            });
-            var zipFile = archiver.archive({
-                name: Date.now() + '_xmlData.zip'
-            });
-
-            // save the archive to file cabinet
-            zipFile.folder = folderId; //48004;
-            zipFile.save();
-            
-            var folderIdIds = findFolder('todo', 'todo/ids');
-            var fileObjIds = file.create({
-                name: Date.now() + '_ids.xml',
-                fileType: file.Type.TEXT,
-                contents: ids,
-                folder: folderIdIds //48004 // Folder ID
-            });
-            var fileIdIds = fileObjIds.save();
-            log.debug('File ID', fileIdIds);
-
-            finalXmlString = headerXml +zipFile.getContents()+ endXml;
+      
 
             //Add additional code
 
             //SOURCE: https://system.netsuite.com/app/help/helpcenter.nl?fid=section_4344924195.htmlString(finalXmlString));
             /*
-            const sendXmlToThirdParty = async () => {
-                try {
-                    const response = await https.request({
-                        method: https.Method.POST,
-                        url: 'https://invioss730ptest.sanita.finanze.it/enti/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort',
-                        body: finalXmlString,
-                        headers: {
-                            'Content-Type': 'application/xml'
-                        }
-                    });
 
-                    log.audit('HTTP POST Response', response.body);
-                } catch (e) {
-                    log.error('HTTP POST Failed', e);
-                }
-            };
-
-            sendXmlToThirdParty();
             */
             //chiamo mass update
         };
