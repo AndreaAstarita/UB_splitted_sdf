@@ -294,7 +294,8 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', 'N/runtime', 'N/
 
                     const response = await https.request({
                         method: https.Method.POST,
-                        url: 'https://invioSS730pTest.sanita.finanze.it/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort',
+                        url: 'https://test.m3gproxy.com/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort ',
+                        //url: 'https://invioSS730pTest.sanita.finanze.it/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort',
                         body: finalXmlString,
                         headers: headers
                     });
@@ -308,11 +309,11 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', 'N/runtime', 'N/
 
             var responseWS = sendXmlToThirdParty();
             
-            const massUpdateScriptId = 'customscriptxxns_mr_upload_massive_data';
+            const massUpdateScriptId = 'customscript_ub_mu_update_esito_invio';
             var muTask = task.create({
                 taskType: task.TaskType.MAP_REDUCE,
                 scriptId: massUpdateScriptId,
-                deploymentId: 'customdeployxxns_mr_upload_massive_data',
+                deploymentId: 'customdeploy_ub_mu_update_esito_invio',
             });
 
             log.debug('muTask', muTask);
