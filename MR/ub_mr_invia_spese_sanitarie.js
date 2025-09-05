@@ -287,14 +287,15 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', 'N/runtime', 'N/
             const sendXmlToThirdParty = async () => {
                 try {
                     var headers = {
-                            'Content-Type': 'multipart/related',
+                            'Content-Type': 'text/xml; charset=utf-8', //'multipart/related',
                             'Accept-Encoding': 'gzip,deflate',
-                            'Authorization': 'IkFTQzdZNzJTOlNhbHZlMTIzIiANCg=='
+                            'SOAPAction': 'urn:inviaFileMtom',
+                            'Authorization': 'Basic QVNDN1k3MlM6U2FsdmUxMjM='
                             };
 
                     const response = await https.request({
                         method: https.Method.POST,
-                        url: 'https://test.m3gproxy.com/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort ',
+                        url: 'https://test.m3gproxy.com/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort',
                         //url: 'https://invioSS730pTest.sanita.finanze.it/InvioTelematicoSS730pMtomWeb/InvioTelematicoSS730pMtomPort',
                         body: finalXmlString,
                         headers: headers
@@ -308,7 +309,7 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', 'N/runtime', 'N/
             };
 
             var responseWS = sendXmlToThirdParty();
-            
+            /*
             const massUpdateScriptId = 'customscript_ub_mu_update_esito_invio';
             var muTask = task.create({
                 taskType: task.TaskType.MAP_REDUCE,
@@ -337,7 +338,7 @@ define(['N/search', 'N/compress', 'N/file', 'N/https', 'N/log', 'N/runtime', 'N/
                 });
             }
 
-
+               */
           } catch (e) {
                 log.error('Errore reduce:', e)
           }
